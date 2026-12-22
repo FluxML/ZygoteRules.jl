@@ -46,7 +46,8 @@ function gradm(ex, mut = false, keepthunks = false)
   isclosure = isexpr(name, :(::)) && length(name.args) > 1
   f, T = isexpr(name, :(::)) ?
     (length(name.args) == 1 ? (esc(gensym()), esc(name.args[1])) : esc.(name.args)) :
-    (esc(gensym()), :(Core.Typeof($(esc(name)))))
+    # `Core.Typeof(X{T})` only matches `X{T}` itself, not every `T`
+    (esc(gensym()), isexpr(name, :curly) ? :(Type{$(esc(name))}) : :(Core.Typeof($(esc(name)))))
   kT = :(Core.kwftype($T))
   Ts == nothing && (Ts = [])
   args = named.(args)
