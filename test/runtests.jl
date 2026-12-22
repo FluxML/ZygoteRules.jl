@@ -4,6 +4,19 @@ using ZygoteRules: typeless, named
 foo(x) = 2x
 @adjoint foo(x) = 3x, ȳ -> (3,)
 
+struct Wrap{T}
+  x::T
+end
+@adjoint Wrap{T}(x) where {T} = Wrap{T}(x), ȳ -> (ȳ.x,)
+
+struct TestContext <: ZygoteRules.AContext end
+
+@testset "constructor with type parameters" begin
+  y, back = ZygoteRules._pullback(TestContext(), Wrap{Float64}, 1)
+  @test y === Wrap{Float64}(1.0)
+  @test back((x = 2.0,)) == (nothing, 2.0)
+end
+
 # using Zygote
 
 # @test gradient(foo, x) == (3,)
